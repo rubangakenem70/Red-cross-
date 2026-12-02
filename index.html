@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Red Cross Uganda</title>
+<style>
+*{box-sizing:border-box;font-family:Arial}
+body{margin:0;padding:20px;min-height:100vh;position:relative;overflow-x:hidden}
+.bg-slide{position:fixed;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 1.2s ease;z-index:-1}
+.bg-slide.active{opacity:1}
+body::before{content:"";position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:0}
+.card{max-width:500px;background:rgba(255,255,255,0.97);margin:auto;padding:25px;border-radius:15px;box-shadow:0 10px 30px #0005;position:relative;z-index:1}
+h2{color:#c81e1e;text-align:center} input,select,textarea{width:100%;padding:12px;margin:8px 0;border:1px solid #ddd;border-radius:10px}
+button{width:100%;padding:13px;background:#2563eb;color:#fff;border:0;border-radius:10px;font-size:16px;cursor:pointer}
+button:disabled{opacity:0.6}
+#msg{text-align:center;margin-top:10px;color:green}
+.dots{text-align:center;margin-top:12px;position:relative;z-index:1}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,0.6);margin:0 4px;cursor:pointer}
+.dot.active{background:#fff}
+.link{color:#2563eb;cursor:pointer;text-decoration:underline;font-weight:700}
+.topWelcome{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:8px}
+.topWelcome button{width:auto;padding:6px 12px;background:#dc2626;font-size:13px}
+.passWrap{position:relative;display:flex;align-items:center}
+.passWrap input{padding-right:70px}
+.passWrap button{position:absolute;right:5px;width:60px;padding:8px;background:#eee;color:#333;font-size:13px}
+.smallBtn{background:#eee;color:#333;font-size:13px;padding:8px;margin:4px 0}
+.forgotBox{display:none;background:#f8f8f8;padding:12px;border-radius:10px;margin-top:10px}
+.forgotBox h3{margin:5px 0;font-size:16px;text-align:center}
+.strength{font-size:12px;text-align:left;margin:2px 0 6px;color:#666}
+</style>
+</head>
+<body>
+<div id="bgSlider"></div>
+
+<!-- LOGIN / CREATE ACCOUNT -->
+<div class="card" id="authCard">
+<h2>RED CROSS UGANDA</h2>
+<p style="text-align:center" id="authTitle">Login to your account</p>
+<div id="signupFields" style="display:none"><input id="authName" placeholder="Full Name"></div>
+<input id="authEmail" placeholder="Email">
+
+<div class="passWrap">
+<input id="authPass" type="password" placeholder="Password">
+<button type="button" id="togglePass">Show</button>
+</div>
+<div class="strength" id="passHint"></div>
+
+<!-- Strong password option - only shows on Create Account -->
+<div id="strongBox" style="display:none">
+<button type="button" class="smallBtn" id="genStrongBtn">Use strong password</button>
+<button type="button" class="smallBtn" id="useOwnBtn">Use my own password</button>
+<p id="strongPreview" style="font-size:13px;text-align:center;display:none">Suggested: <b id="strongText"></b> <span class="link" id="useStrong">Use this</span></p>
+</div>
+
+<button id="authBtn">Login</button>
+<p id="authMsg" style="text-align:center;color:red;margin-top:10px"></p>
+<p style="text-align:center;font-size:14px;margin-top:10px"><span class="link" id="forgotLink">Forgot password?</span></p>
+
+<!-- FORGOT PASSWORD BOX -->
+<div class="forgotBox" id="forgotBox">
+<h3>Reset Password</h3>
+<input id="resetEmail" placeholder="Enter your Email">
+<input id="resetPass" type="password" placeholder="New Password">
+<input id="resetPass2" type="password" placeholder="Confirm New Password">
+<button id="resetBtn">Reset Password</button>
+<p id="resetMsg" style="text-align:center;font-size:13px"></p>
+<button type="button" class="smallBtn" id="closeReset">Cancel</button>
+</div>
+
+<p style="text-align:center;font-size:14px;margin-top:10px" id="switchText">Don't have an account? <span class="link" id="switchLink">Create an account</span></p>
+</div>
+
+<!-- FORM -->
+<div class="card" id="formCard" style="display:none">
+<div class="topWelcome"><span id="welcomeUser">Welcome</span><button onclick="userLogout()">Logout</button></div>
+<h2>RED CROSS UGANDA</h2>
+<p style="text-align:center">Fill this form</p>
+<label>Type</label>
+<select id="type"><option>Contact Us</option><option>Donation</option><option>Volunteer</option><option>Order</option></select>
+<input id="name" placeholder="Full Name">
+<input id="email" placeholder="Email">
+<input id="phone" placeholder="Phone (optional)">
+<textarea id="message" placeholder="Your Message"></textarea>
+<button id="sendBtn">Send to Dashboard</button>
+<p id="msg"></p>
+</div>
+<div class="dots" id="dots"></div>
+
+<script>
+const photos = ["https://images.unsplash.com/photo-1593113598332-cd288d649433?w=1600&q=80","https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?w=1600&q=80","https://images.unsplash.com/photo-1532629345422-7515f3d16bb6?w=1600&q=80","https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?w=1600&q=80","https://images.unsplash.com/photo-1594708767771-a7502209ff51?w=1600&q=80","https://images.unsplash.com/photo-1542810634-71277d95dcbb?w=1600&q=80"];
+const slider = document.getElementById("bgSlider"); const dotsBox = document.getElementById("dots");
+photos.forEach((url, i) => { const div = document.createElement("div"); div.className = "bg-slide" + (i===0 ? " active" : ""); div.style.backgroundImage = `url('${url}')`; slider.appendChild(div); const d = document.createElement("span"); d.className = "dot" + (i===0 ? " active" : ""); d.onclick = () => showSlide(i); dotsBox.appendChild(d); });
+let current = 0; function showSlide(n){ current = n; document.querySelectorAll(".bg-slide").forEach((s,i)=> s.classList.toggle("active", i===current)); document.querySelectorAll(".dot").forEach((d,i)=> d.classList.toggle("active", i===current)); }
+setInterval(()=>{ showSlide((current+1) % photos.length); }, 5000);
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, addDoc, serverTimestamp, doc, getDoc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig = { apiKey: "AIzaSyB-tGxPdcmn09IkVKRbsv11MB-EYiIazMI", authDomain: "dashboard-form-56cc4.firebaseapp.com", projectId: "dashboard-form-56cc4", storageBucket: "dashboard-form-56cc4.firebasestorage.app", messagingSenderId: "432464121909", appId: "1:432464121909:web:554b9323c158d86581e17c", measurementId: "G-6MWS4T7WKV" };
+const app = initializeApp(firebaseConfig); const db = getFirestore(app);
+
+let isSignup = false;
+const authCard = document.getElementById("authCard"), formCard = document.getElementById("formCard");
+function showForm(user){ authCard.style.display="none"; formCard.style.display="block"; document.getElementById("welcomeUser").innerText = "Welcome, " + user.name; document.getElementById("name").value = user.name; document.getElementById("email").value = user.email; }
+function showAuth(){ authCard.style.display="block"; formCard.style.display="none"; }
+let savedUser = JSON.parse(localStorage.getItem("rc_user")||"null");
+if(savedUser){ showForm(savedUser); }
+
+// Show / Hide password
+document.getElementById("togglePass").onclick = ()=>{
+  const p = document.getElementById("authPass");
+  const btn = document.getElementById("togglePass");
+  if(p.type === "password"){ p.type = "text"; btn.innerText = "Hide"; }
+  else { p.type = "password"; btn.innerText = "Show"; }
+};
+
+// Strong password generator
+function makeStrong(){
+  const upper="ABCDEFGHJKLMNPQRSTUVWXYZ", lower="abcdefghjkmnpqrstuvwxyz", nums="23456789", syms="!@#$%";
+  let s = "";
+  s += upper[Math.floor(Math.random()*upper.length)];
+  s += lower[Math.floor(Math.random()*lower.length)];
+  s += nums[Math.floor(Math.random()*nums.length)];
+  s += syms[Math.floor(Math.random()*syms.length)];
+  const all = upper+lower+nums+syms;
+  for(let i=0;i<8;i++) s += all[Math.floor(Math.random()*all.length)];
+  return s.split("").sort(()=>Math.random()-0.5).join("");
+}
+document.getElementById("genStrongBtn").onclick = ()=>{
+  const strong = makeStrong();
+  document.getElementById("strongText").innerText = strong;
+  document.getElementById("strongPreview").style.display = "block";
+  document.getElementById("passHint").innerText = "Strong password suggested below. Tap Use this to apply.";
+};
+document.getElementById("useStrong").onclick = ()=>{
+  const strong = document.getElementById("strongText").innerText;
+  document.getElementById("authPass").value = strong;
+  document.getElementById("authPass").type = "text";
+  document.getElementById("togglePass").innerText = "Hide";
+  document.getElementById("passHint").innerText = "Strong password applied. Remember it or write it down.";
+};
+document.getElementById("useOwnBtn").onclick = ()=>{
+  document.getElementById("authPass").value = "";
+  document.getElementById("strongPreview").style.display = "none";
+  document.getElementById("passHint").innerText = "Type your own password.";
+};
+
+// Switch Login / Create
+document.getElementById("switchLink").onclick = ()=>{
+  isSignup = !isSignup;
+  document.getElementById("signupFields").style.display = isSignup ? "block" : "none";
+  document.getElementById("strongBox").style.display = isSignup ? "block" : "none";
+  document.getElementById("authTitle").innerText = isSignup ? "Create an account" : "Login to your account";
+  document.getElementById("authBtn").innerText = isSignup ? "Create Account" : "Login";
+  document.getElementById("switchText").innerHTML = isSignup ? `Already have an account? <span class="link" id="switchLink2">Login here</span>` : `Don't have an account? <span class="link" id="switchLink2">Create an account</span>`;
+  document.getElementById("switchLink2").onclick = ()=> document.getElementById("switchLink").click();
+  document.getElementById("authMsg").innerText = "";
+  document.getElementById("passHint").innerText = "";
+};
+window.userLogout = ()=>{ localStorage.removeItem("rc_user"); location.reload(); };
+
+// Forgot password - show / hide
+document.getElementById("forgotLink").onclick = ()=>{
+  document.getElementById("forgotBox").style.display = "block";
+  document.getElementById("resetEmail").value = document.getElementById("authEmail").value;
+};
+document.getElementById("closeReset").onclick = ()=>{ document.getElementById("forgotBox").style.display = "none"; };
+document.getElementById("resetBtn").addEventListener("click", async ()=>{
+  const email = document.getElementById("resetEmail").value.trim().toLowerCase();
+  const np = document.getElementById("resetPass").value;
+  const np2 = document.getElementById("resetPass2").value;
+  const msg = document.getElementById("resetMsg");
+  if(!email || !np){ msg.style.color="red"; msg.innerText="Fill Email and New Password"; return; }
+  if(np.length < 4){ msg.style.color="red"; msg.innerText="Password must be at least 4 characters"; return; }
+  if(np !== np2){ msg.style.color="red"; msg.innerText="Passwords do not match"; return; }
+  msg.style.color="green"; msg.innerText="Please wait...";
+  try{
+    const userRef = doc(db, "users", email);
+    const snap = await getDoc(userRef);
+    if(!snap.exists()){ msg.style.color="red"; msg.innerText="No account with this Email. Create an account first."; return; }
+    await updateDoc(userRef, { pass: np });
+    msg.style.color="green"; msg.innerText="Password reset! Now login with new password.";
+    document.getElementById("authPass").value = np;
+    setTimeout(()=>{ document.getElementById("forgotBox").style.display="none"; }, 1500);
+  }catch(e){ msg.style.color="red"; msg.innerText="Failed: " + e.message; }
+});
+
+document.getElementById("authBtn").addEventListener("click", async ()=>{
+  const name = document.getElementById("authName").value.trim();
+  const email = document.getElementById("authEmail").value.trim().toLowerCase();
+  const pass = document.getElementById("authPass").value;
+  const msg = document.getElementById("authMsg");
+  if(!email || !pass){ msg.innerText = "Fill Email and Password"; return; }
+  if(isSignup && !name){ msg.innerText = "Fill Full Name"; return; }
+  msg.style.color = "green"; msg.innerText = "Please wait...";
+  try{
+    const userRef = doc(db, "users", email);
+    const snap = await getDoc(userRef);
+    if(isSignup){
+      if(snap.exists()){ msg.style.color="red"; msg.innerText = "Account already exists! Please Login."; return; }
+      const user = { name, email, pass, createdAt: serverTimestamp() };
+      await setDoc(userRef, user);
+      localStorage.setItem("rc_user", JSON.stringify({name, email}));
+      msg.innerText = "Account Created! Welcome..."; setTimeout(()=>showForm({name, email}), 600);
+    } else {
+      if(!snap.exists()){ msg.style.color="red"; msg.innerText = "No account with this Email. Create an account first!"; return; }
+      const data = snap.data();
+      if(data.pass !== pass){ msg.style.color="red"; msg.innerText = "Wrong Password! Use same password you created with."; return; }
+      localStorage.setItem("rc_user", JSON.stringify({name: data.name, email: data.email}));
+      msg.innerText = "Login Success!"; setTimeout(()=>showForm({name: data.name, email: data.email}), 500);
+    }
+  } catch(e){ msg.style.color="red"; msg.innerText = "Failed: " + e.message; }
+});
+
+document.getElementById("sendBtn").addEventListener("click", async () => {
+  const btn = document.getElementById("sendBtn");
+  const name = document.getElementById("name").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const phone = document.getElementById("phone").value.trim();
+  const message = document.getElementById("message").value.trim();
+  const type = document.getElementById("type").value;
+  if(!name || !email || !message){ alert("Fill Name, Email and Message"); return; }
+  btn.disabled = true; btn.innerText = "Sending..."; document.getElementById("msg").innerText = "Sending...";
+  try{
+    const save = addDoc(collection(db, "submissions"), { name, email, phone, message, type, service: "Website Form", template: "Contact Template", result: "Delivered", createdAt: serverTimestamp() });
+    const timeout = new Promise((_,rej)=> setTimeout(()=>rej(new Error("Timeout - check internet / Firestore Rules")), 10000));
+    await Promise.race([save, timeout]);
+    document.getElementById("msg").innerText = "Sent!"; document.getElementById("msg").style.color = "green";
+    document.getElementById("message").value="";
+  } catch(e){ document.getElementById("msg").innerText = "Failed: " + e.message; document.getElementById("msg").style.color = "red"; }
+  btn.disabled = false; btn.innerText = "Send to Dashboard";
+});
+</script>
+</body>
+</html>
